@@ -1,0 +1,57 @@
+# 대리변수 카탈로그. 각 항목 = 시장이 반응할 수 있는 "이슈" 하나를 숫자로 대신하는 변수.
+#   source: fred | fdr | yf | epu | gpr | gdelt
+#   transform: diff (레벨 차이, 금리·스프레드) | pct (수익률) | logdiff (지수형 레벨) | level (그대로, 뉴스량·지수)
+# 모든 변수는 모델에서 252일 롤링 표준편차로 나눠 "1σ 충격" 단위로 맞춘다.
+
+factors:
+  # ---- 금리·통화정책
+  - {id: us10y,     name: 미국 10년물 금리,      group: 금리,     source: fred, key: DGS10,        transform: diff}
+  - {id: us2y,      name: 미국 2년물 금리,       group: 금리,     source: fred, key: DGS2,         transform: diff}
+  - {id: breakeven, name: 기대인플레(10y BEI),   group: 금리,     source: fred, key: T10YIE,       transform: diff}
+  - {id: news_fed,  name: 뉴스량 연준·금리,      group: 금리,     source: gdelt, key: '"Federal Reserve" (rate OR rates OR cut OR hike)', transform: level}
+  # ---- 환율·달러
+  - {id: usdkrw,    name: 원달러 환율,           group: 환율,     source: fdr,  key: USD/KRW,      transform: pct}
+  - {id: dxy,       name: 달러지수(광의),        group: 환율,     source: fred, key: DTWEXBGS,     transform: pct}
+  # ---- 신용·공포
+  - {id: hy_spread, name: 하이일드 스프레드,     group: 신용,     source: fred, key: BAMLH0A0HYM2, transform: diff}
+  - {id: vix,       name: VIX,                   group: 공포,     source: fred, key: VIXCLS,       transform: logdiff}
+  - {id: news_recession, name: 뉴스량 경기침체,  group: 경기,     source: gdelt, key: recession,   transform: level}
+  # ---- 지정학·전쟁·정책
+  - {id: gpr,       name: 지정학 위험지수(GPR),  group: 지정학,   source: gpr,  key: GPRD,         transform: level}
+  - {id: news_war,  name: 뉴스량 전쟁,           group: 지정학,   source: gdelt, key: '(war OR invasion OR missile OR ceasefire)', transform: level}
+  - {id: defense,   name: 방산 ETF(ITA),         group: 지정학,   source: yf,   key: ITA,          transform: pct}
+  - {id: wti,       name: WTI 유가,              group: 원자재,   source: yf,   key: CL=F,         transform: pct}
+  - {id: gold,      name: 금,                    group: 원자재,   source: yf,   key: GC=F,         transform: pct}
+  - {id: epu,       name: 경제정책 불확실성(EPU), group: 정책,    source: epu,  key: daily_policy_index, transform: level}
+  - {id: news_tariff, name: 뉴스량 관세,         group: 정책,     source: gdelt, key: (tariff OR tariffs), transform: level}
+  - {id: news_trump,  name: 뉴스량 트럼프 발언,  group: 정책,     source: gdelt, key: Trump (said OR says OR announced OR threatens), transform: level}
+  # ---- 테마·산업
+  - {id: sox,       name: 필라델피아 반도체(SOX), group: AI·반도체, source: yf, key: ^SOX,         transform: pct}
+  - {id: news_ai_bubble, name: 뉴스량 AI 거품,   group: AI·반도체, source: gdelt, key: '"AI bubble"', transform: level}
+  - {id: energy,    name: 에너지 ETF(XLE),       group: 원자재,   source: yf,   key: XLE,          transform: pct}
+  - {id: banks,     name: 지역은행 ETF(KRE),     group: 신용,     source: yf,   key: KRE,          transform: pct}
+  - {id: tlt,       name: 미국 장기채 ETF(TLT),  group: 금리,     source: yf,   key: TLT,          transform: pct}
+  - {id: btc,       name: 비트코인(위험선호),    group: 위험선호, source: yf,   key: BTC-USD,      transform: pct}
+  # ---- 국내 전용
+  - {id: kr_semi,   name: KODEX 반도체,          group: AI·반도체, source: fdr, key: '091160',     transform: pct, markets: [kr]}
+  - {id: kr_battery, name: KODEX 2차전지산업,    group: 테마,     source: fdr,  key: '305720',     transform: pct, markets: [kr]}
+  - {id: kr_bio,    name: KODEX 바이오,          group: 테마,     source: fdr,  key: '244580',     transform: pct, markets: [kr]}
+  - {id: kr_bank,   name: KODEX 은행,            group: 신용,     source: fdr,  key: '091170',     transform: pct, markets: [kr]}
+  - {id: kr_defense, name: PLUS K방산,           group: 지정학,   source: fdr,  key: '449450',     transform: pct, markets: [kr]}
+  - {id: news_kr_tariff, name: 뉴스량 관세(한국어), group: 정책,  source: gdelt, key: 관세 sourcelang:korean, transform: level, markets: [kr]}
+  - {id: news_kr_war,    name: 뉴스량 전쟁(한국어), group: 지정학, source: gdelt, key: 전쟁 sourcelang:korean, transform: level, markets: [kr]}
+  - {id: news_kr_rate,   name: 뉴스량 금리(한국어), group: 금리,  source: gdelt, key: 금리 sourcelang:korean, transform: level, markets: [kr]}
+
+targets:
+  kr:
+    - {id: '^KS11', name: 코스피, source: yf}   # FDR KS11 은 며칠 지연되는 경우가 있어 야후 사용
+    - {id: '^KQ11', name: 코스닥, source: yf}
+  us:
+    - {id: US500, name: S&P500, source: fdr}
+    - {id: IXIC,  name: 나스닥, source: fdr}
+
+windows:
+  recent: 10      # "최근" (거래일)
+  month: 21       # "이번 달"
+  quarter: 63     # "최근 3개월" — 다변량 귀속에 사용
+  history: 252    # 표준화·장기 베타 기준

@@ -1,0 +1,52 @@
+# Toss_AutoTrade 설정. 전략 파라미터는 docs/03_kr_vs_us_strategy.md 의 근거를 따른다.
+
+kr:
+  strategy: kr_etf_dual_momentum
+  universe: ["069500", "229200", "360750", "133690", "132030"]   # KODEX200, 코스닥150, 미국S&P500, 미국나스닥100, 골드선물
+  cash: "114260"                                                 # KODEX 국고채3년 (현금 대용)
+  lookbacks: [126]
+  top_n: 2
+  sma_filter: 0
+  target_vol: 0.10
+  vol_window: 20
+  max_exposure: 1.0
+  rebalance_days: 42
+  costs: { commission: 0.00015, slippage: 0.0005, sell_tax: 0.0 }   # 국내 ETF 는 거래세 면제
+  live:
+    order_type: LIMIT
+    price_offset: 0.002          # 현재가 대비 ±0.2% 공격적 지정가
+    min_trade_value: 50000       # 원
+    max_weight: 0.6
+
+us:
+  strategy: us_trend_vol
+  universe: ["SPY", "QQQ", "GLD", "TLT"]
+  cash: "BIL"
+  lookbacks: [63, 126, 252]
+  top_n: 2
+  sma_filter: 200
+  target_vol: 0.12
+  vol_window: 20
+  max_exposure: 1.0
+  rebalance_days: 21
+  costs: { commission: 0.001, slippage: 0.0005, sell_tax: 0.0 }     # 토스 해외주식 기본 수수료 0.1% 가정 (계좌 /commissions 로 확인)
+  live:
+    order_type: LIMIT
+    price_offset: 0.002
+    min_trade_value: 50          # 달러
+    max_weight: 0.6
+
+risk:
+  drawdown_kill: -0.15           # 계좌 세후 손익률이 이 값 이하면 전량 현금·중단 파일 생성
+  max_order_value_krw: 100000000 # 1억 원 이상 주문은 confirmHighValueOrder 필요 → 기본 거부
+  max_order_value_usd: 70000
+
+backtest:
+  start: "2016-01-01"
+  benchmark: { kr: "069500", us: "SPY" }
+  walk_forward:
+    train_years: 4
+    test_years: 1
+    grid:
+      kr: [ {lookbacks: [63]}, {lookbacks: [126]}, {lookbacks: [63, 126, 252]}, {rebalance_days: 21}, {rebalance_days: 63} ]
+      us: [ {lookbacks: [126]}, {lookbacks: [252]}, {lookbacks: [63, 126, 252]}, {sma_filter: 0}, {rebalance_days: 42} ]

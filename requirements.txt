@@ -1,0 +1,7 @@
+requests>=2.31
+pandas>=2.0
+numpy>=1.24
+PyYAML>=6.0
+python-dotenv>=1.0
+finance-datareader>=0.9.50   # 백테스트용 과거 시세 (라이브는 토스 캔들 API)
+pytest>=7.0
